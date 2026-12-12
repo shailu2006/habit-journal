@@ -108,7 +108,7 @@ def add_session(data:SessionIn):
         if not db.get(Habit,data.habit_id): raise HTTPException(404,'Habit not found')
         s=Session(**data.model_dump()); db.add(s); db.commit(); db.refresh(s); return session_dict(s)
 @app.get('/api/sessions')
-def get_sessions(day:Optional[date]=None, limit:int=200):
+def get_sessions(day:Optional[date]=None, limit:int=10000):
     with SessionLocal() as db:
         q=select(Session).order_by(Session.occurred_at.desc()).limit(limit)
         if day: q=select(Session).where(func.date(Session.occurred_at)==day.isoformat()).order_by(Session.occurred_at.desc())
@@ -141,7 +141,7 @@ def update_sleep(sid:int, data:SleepIn):
         db.commit(); db.refresh(s); return sleep_dict(s)
 
 @app.get('/api/sleep')
-def get_sleep(limit:int=100):
+def get_sleep(limit:int=10000):
     with SessionLocal() as db: return [sleep_dict(s) for s in db.scalars(select(Sleep).order_by(Sleep.started_at.desc()).limit(limit)).all()]
 @app.get('/api/dashboard')
 def dashboard(day:date=date.today()):
