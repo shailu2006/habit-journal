@@ -10,7 +10,7 @@ A local-first personal habit and sleep journal. The application uses a React + T
 - Record night sleep and naps as start/end intervals.
 - Maintain habits and daily frequency settings.
 - View a daily dashboard and session history.
-- Review rolling 14-day habit and sleep trends.
+- Review weekly and monthly habit and sleep trends (7 days and 12 months).
 - Export records as JSON or CSV and create SQLite backups.
 - Edit sleep records to correct dates and times.
 - Light and dark themes, with the theme preference stored in browser local storage.
