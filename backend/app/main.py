@@ -148,7 +148,7 @@ def dashboard(day:date=date.today()):
     with SessionLocal() as db:
         habits=db.scalars(select(Habit).where(Habit.active==True)).all()
         sessions=db.scalars(select(Session).where(func.date(Session.occurred_at)==day.isoformat())).all()
-        sleeps=db.scalars(select(Sleep).where(func.date(Sleep.started_at)==day.isoformat())).all()
+        sleeps=db.scalars(select(Sleep).where(func.date(Sleep.ended_at)==day.isoformat()).order_by(Sleep.started_at.desc())).all()
         by={h.id:sum(1 for s in sessions if s.habit_id==h.id) for h in habits}
         return {'date':day.isoformat(),'habits':[{'id':h.id,'name':h.name,'target':h.target_frequency,'completed':by[h.id],'percent':min(100,round(by[h.id]/h.target_frequency*100))} for h in habits], 'sessions':[session_dict(s) for s in sessions], 'sleep':[sleep_dict(s) for s in sleeps], 'total_sleep_minutes':sum(x.duration_minutes for x in map(sleep_dict,sleeps))}
 @app.get('/api/export/json')
