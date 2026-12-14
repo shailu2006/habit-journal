@@ -9,6 +9,7 @@ A local-first personal habit and sleep journal. The application uses a React + T
 - Track habit sessions with timestamps and relevant measurements such as duration and repetitions.
 - Record night sleep and naps as start/end intervals.
 - Track a daily eye-care checklist with eight fixed exercises and date-based completion history.
+- Review eye-care consistency in daily, monthly and annual weekly charts; any completed exercise counts as a completed day.
 - Maintain habits and daily frequency settings.
 - View a daily dashboard and session history.
 - Review weekly and monthly habit and sleep trends (7 days and 12 months).
