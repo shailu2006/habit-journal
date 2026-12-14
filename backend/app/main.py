@@ -6,7 +6,7 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, String, Integer, Boolean, DateTime, Date, ForeignKey, Text, select, func
+from sqlalchemy import create_engine, String, Integer, Boolean, DateTime, Date, ForeignKey, Text, select, func, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 BASE = Path(__file__).resolve().parents[1]
@@ -60,6 +60,13 @@ class Sleep(Base):
     ended_at: Mapped[datetime]=mapped_column(DateTime)
     quality: Mapped[Optional[int]]=mapped_column(Integer, nullable=True)
     notes: Mapped[str]=mapped_column(Text, default='')
+class EyeCareEntry(Base):
+    __tablename__='eye_care_entries'
+    __table_args__=(UniqueConstraint('entry_date','exercise_key',name='uq_eye_care_date_exercise'),)
+    id: Mapped[int]=mapped_column(primary_key=True)
+    entry_date: Mapped[date]=mapped_column(Date, index=True)
+    exercise_key: Mapped[str]=mapped_column(String(40))
+    completed: Mapped[bool]=mapped_column(Boolean, default=False)
 Base.metadata.create_all(engine)
 SessionLocal=sessionmaker(engine, expire_on_commit=False)
 app=FastAPI(title='Personal Habit Tracker', version='0.1.0')
@@ -72,6 +79,10 @@ class SessionIn(BaseModel):
     habit_id:int; occurred_at:datetime; duration_seconds:Optional[int]=None; repetitions:Optional[int]=None; reached_failure:Optional[bool]=None; failure_type:Optional[str]=None; effort:Optional[int]=Field(None, ge=1, le=10); discomfort:str=''; notes:str=''
 class SleepIn(BaseModel):
     sleep_type:str; started_at:datetime; ended_at:datetime; quality:Optional[int]=Field(None, ge=1, le=5); notes:str=''
+class EyeCareIn(BaseModel):
+    entry_date:date
+    exercise_key:str=Field(min_length=1,max_length=40)
+    completed:bool
 
 def habit_dict(h):
     return {'id':h.id,'name':h.name,'category':h.category,'measurement_type':h.measurement_type,'target_frequency':h.target_frequency,'active':h.active,'description':h.description,'schedules':[{'id':s.id,'mode':s.mode,'slot_name':s.slot_name,'preferred_time':s.preferred_time,'required':s.required} for s in h.schedules]}
@@ -81,6 +92,24 @@ def sleep_dict(s): return {'id':s.id,'sleep_type':s.sleep_type,'started_at':s.st
 
 @app.get('/api/health')
 def health(): return {'status':'ok','database':str(DB_PATH)}
+
+@app.get('/api/eye-care')
+def get_eye_care():
+    with SessionLocal() as db:
+        rows=db.scalars(select(EyeCareEntry).order_by(EyeCareEntry.entry_date.desc(),EyeCareEntry.id)).all()
+        return [{'id':x.id,'entry_date':x.entry_date.isoformat(),'exercise_key':x.exercise_key,'completed':x.completed} for x in rows]
+
+@app.put('/api/eye-care')
+def save_eye_care(data:EyeCareIn):
+    allowed={'up_down','side_to_side','clockwise','anticlockwise','figure_eight','near_far','blinking','palming'}
+    if data.exercise_key not in allowed: raise HTTPException(400,'Unknown eye-care exercise')
+    with SessionLocal() as db:
+        row=db.scalar(select(EyeCareEntry).where(EyeCareEntry.entry_date==data.entry_date,EyeCareEntry.exercise_key==data.exercise_key))
+        if row is None:
+            row=EyeCareEntry(entry_date=data.entry_date,exercise_key=data.exercise_key,completed=data.completed);db.add(row)
+        else: row.completed=data.completed
+        db.commit();db.refresh(row)
+        return {'id':row.id,'entry_date':row.entry_date.isoformat(),'exercise_key':row.exercise_key,'completed':row.completed}
 @app.get('/api/habits')
 def get_habits(active:bool=True):
     with SessionLocal() as db: return [habit_dict(h) for h in db.scalars(select(Habit).where(Habit.active==active).order_by(Habit.id)).all()]
@@ -154,7 +183,7 @@ def dashboard(day:date=date.today()):
 @app.get('/api/export/json')
 def export_json():
     with SessionLocal() as db:
-        data={'habits':[habit_dict(h) for h in db.scalars(select(Habit)).all()],'sessions':[session_dict(s) for s in db.scalars(select(Session)).all()],'sleep_sessions':[sleep_dict(s) for s in db.scalars(select(Sleep)).all()]}
+        data={'habits':[habit_dict(h) for h in db.scalars(select(Habit)).all()],'sessions':[session_dict(s) for s in db.scalars(select(Session)).all()],'sleep_sessions':[sleep_dict(s) for s in db.scalars(select(Sleep)).all()],'eye_care_entries':[{'id':x.id,'entry_date':x.entry_date.isoformat(),'exercise_key':x.exercise_key,'completed':x.completed} for x in db.scalars(select(EyeCareEntry)).all()]}
     return Response(json.dumps(data,indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename=habit-tracker-export.json'})
 @app.get('/api/export/sessions.csv')
 def export_csv():
