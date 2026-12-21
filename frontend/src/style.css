@@ -125,3 +125,14 @@ footer>span:first-child{display:flex;align-items:center;gap:7px}
 .practice-age strong{font-size:11px;color:var(--accent);font-weight:700}
 
 .habit-edit{flex:0 0 auto;padding:7px 11px;font-size:11px}
+
+/* Readable, structured habit instructions */
+.habit-instructions{margin:12px 0 4px;color:var(--muted);font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.habit-instructions p{margin:0 0 7px;white-space:pre-wrap}
+.habit-instructions h4{margin:12px 0 6px;color:var(--text);font:700 12px Manrope,sans-serif}
+.habit-instructions strong{color:var(--text);font-weight:700}
+.instruction-gap{height:5px}
+.instruction-step{display:grid;grid-template-columns:17px minmax(0,1fr);gap:6px;margin:5px 0;align-items:start}
+.instruction-step>span{display:grid;place-items:center;width:16px;height:16px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:9px;font-weight:800;margin-top:1px}
+.instruction-bullet{position:relative;padding-left:13px;margin:4px 0}
+.instruction-bullet:before{content:"";position:absolute;left:3px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
