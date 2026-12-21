@@ -136,3 +136,10 @@ footer>span:first-child{display:flex;align-items:center;gap:7px}
 .instruction-step>span{display:grid;place-items:center;width:16px;height:16px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:9px;font-weight:800;margin-top:1px}
 .instruction-bullet{position:relative;padding-left:13px;margin:4px 0}
 .instruction-bullet:before{content:"";position:absolute;left:3px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--accent)}
+
+.description-help{margin-top:-5px;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--soft);color:var(--muted);font-size:11px;line-height:1.55}
+.description-help>b{display:block;color:var(--text);font-size:12px;margin-bottom:4px}
+.description-help p{margin:0 0 8px}
+.description-help pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;padding:10px;border-radius:7px;background:var(--panel);border:1px solid var(--border);color:var(--text);font:10px/1.6 ui-monospace,SFMono-Regular,monospace}
+.description-help small{display:block;font-size:10px}
+.description-help small b{color:var(--text)}
