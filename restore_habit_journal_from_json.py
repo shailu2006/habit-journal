@@ -72,6 +72,8 @@ def main() -> None:
         if missing:
             fail(f"Database schema is missing tables: {', '.join(sorted(missing))}")
 
+        if isinstance(payload.get("habit_rest_days"), list):
+            inserted_rest_count = con.execute("SELECT COUNT(*) FROM habit_rest_days").fetchone()[0]
         before = {
             "habits": con.execute("SELECT COUNT(*) FROM habits").fetchone()[0],
             "habit_schedules": con.execute("SELECT COUNT(*) FROM habit_schedules").fetchone()[0],
@@ -79,9 +81,17 @@ def main() -> None:
             "sleep_sessions": con.execute("SELECT COUNT(*) FROM sleep_sessions").fetchone()[0],
         }
 
-        inserted = {"habits": 0, "habit_schedules": 0, "habit_sessions": 0, "sleep_sessions": 0}
+        inserted = {"habits": 0, "habit_schedules": 0, "habit_sessions": 0, "sleep_sessions": 0, "habit_rest_days": 0}
 
         with con:
+            if isinstance(payload.get("habit_rest_days"), list):
+                con.execute("""CREATE TABLE IF NOT EXISTS habit_rest_days (
+                    id INTEGER PRIMARY KEY,
+                    habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+                    rest_date DATE NOT NULL,
+                    note TEXT NOT NULL DEFAULT '',
+                    CONSTRAINT uq_habit_rest_day UNIQUE (habit_id, rest_date)
+                )""")
             for h in payload["habits"]:
                 hid = int(h["id"])
                 existing = con.execute(
@@ -142,6 +152,14 @@ def main() -> None:
                 )
                 inserted["habit_sessions"] += cur.rowcount
 
+            for r in payload.get("habit_rest_days", []):
+                cur = con.execute(
+                    """INSERT OR IGNORE INTO habit_rest_days
+                    (id,habit_id,rest_date,note) VALUES (?,?,?,?)""",
+                    (int(r["id"]), int(r["habit_id"]), r["rest_date"], r.get("note", "")),
+                )
+                inserted["habit_rest_days"] = inserted.get("habit_rest_days", 0) + cur.rowcount
+
             for s in payload["sleep_sessions"]:
                 cur = con.execute(
                     """INSERT OR IGNORE INTO sleep_sessions
@@ -156,6 +174,7 @@ def main() -> None:
 
         after = {
             "habits": con.execute("SELECT COUNT(*) FROM habits").fetchone()[0],
+            "habit_rest_days": con.execute("SELECT COUNT(*) FROM habit_rest_days").fetchone()[0] if isinstance(payload.get("habit_rest_days"), list) else 0,
             "habit_schedules": con.execute("SELECT COUNT(*) FROM habit_schedules").fetchone()[0],
             "habit_sessions": con.execute("SELECT COUNT(*) FROM habit_sessions").fetchone()[0],
             "sleep_sessions": con.execute("SELECT COUNT(*) FROM sleep_sessions").fetchone()[0],
@@ -168,7 +187,10 @@ def main() -> None:
     print(f"Database: {DB_PATH}")
     print(f"Pre-restore backup: {backup_path}")
     print("\nTable counts:")
-    for table in ("habits", "habit_schedules", "habit_sessions", "sleep_sessions"):
+    tables = ["habits", "habit_schedules", "habit_sessions", "sleep_sessions"]
+    if isinstance(payload.get("habit_rest_days"), list):
+        tables.append("habit_rest_days")
+    for table in tables:
         print(
             f"  {table}: {before[table]} -> {after[table]} "
             f"(inserted {inserted[table]})"
