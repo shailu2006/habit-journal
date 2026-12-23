@@ -60,6 +60,13 @@ class Sleep(Base):
     ended_at: Mapped[datetime]=mapped_column(DateTime)
     quality: Mapped[Optional[int]]=mapped_column(Integer, nullable=True)
     notes: Mapped[str]=mapped_column(Text, default='')
+class HabitRestDay(Base):
+    __tablename__='habit_rest_days'
+    __table_args__=(UniqueConstraint('habit_id','rest_date',name='uq_habit_rest_day'),)
+    id: Mapped[int]=mapped_column(primary_key=True)
+    habit_id: Mapped[int]=mapped_column(ForeignKey('habits.id',ondelete='CASCADE'),index=True)
+    rest_date: Mapped[date]=mapped_column(Date,index=True)
+    note: Mapped[str]=mapped_column(Text,default='')
 class EyeCareEntry(Base):
     __tablename__='eye_care_entries'
     __table_args__=(UniqueConstraint('entry_date','exercise_key',name='uq_eye_care_date_exercise'),)
@@ -110,6 +117,33 @@ def save_eye_care(data:EyeCareIn):
         else: row.completed=data.completed
         db.commit();db.refresh(row)
         return {'id':row.id,'entry_date':row.entry_date.isoformat(),'exercise_key':row.exercise_key,'completed':row.completed}
+@app.get('/api/rest-days')
+def get_rest_days(start:Optional[date]=None,end:Optional[date]=None):
+    with SessionLocal() as db:
+        q=select(HabitRestDay).order_by(HabitRestDay.rest_date.desc())
+        if start:q=q.where(HabitRestDay.rest_date>=start)
+        if end:q=q.where(HabitRestDay.rest_date<=end)
+        return [{'id':x.id,'habit_id':x.habit_id,'rest_date':x.rest_date.isoformat(),'note':x.note} for x in db.scalars(q).all()]
+@app.put('/api/rest-days')
+def set_rest_day(data:dict):
+    try:
+        hid=int(data.get('habit_id'))
+        rest_date=date.fromisoformat(data.get('rest_date',''))
+        note=str(data.get('note',''))
+    except (TypeError,ValueError):
+        raise HTTPException(400,'A valid habit_id and rest_date are required')
+    with SessionLocal() as db:
+        habit=db.get(Habit,hid)
+        if not habit:raise HTTPException(404,'Habit not found')
+        existing=db.scalar(select(HabitRestDay).where(HabitRestDay.habit_id==hid,HabitRestDay.rest_date==rest_date))
+        if existing:
+            db.delete(existing);db.commit()
+            return {'resting':False,'habit_id':hid,'rest_date':rest_date.isoformat()}
+        if db.scalar(select(func.count(Session.id)).where(Session.habit_id==hid,func.date(Session.occurred_at)==rest_date.isoformat())):
+            raise HTTPException(409,'This habit already has a completed session on that date')
+        row=HabitRestDay(habit_id=hid,rest_date=rest_date,note=note)
+        db.add(row);db.commit();db.refresh(row)
+        return {'id':row.id,'resting':True,'habit_id':hid,'rest_date':rest_date.isoformat(),'note':row.note}
 @app.get('/api/habits')
 def get_habits(active:bool=True):
     with SessionLocal() as db: return [habit_dict(h) for h in db.scalars(select(Habit).where(Habit.active==active).order_by(Habit.id)).all()]
@@ -183,7 +217,7 @@ def dashboard(day:date=date.today()):
 @app.get('/api/export/json')
 def export_json():
     with SessionLocal() as db:
-        data={'habits':[habit_dict(h) for h in db.scalars(select(Habit)).all()],'sessions':[session_dict(s) for s in db.scalars(select(Session)).all()],'sleep_sessions':[sleep_dict(s) for s in db.scalars(select(Sleep)).all()],'eye_care_entries':[{'id':x.id,'entry_date':x.entry_date.isoformat(),'exercise_key':x.exercise_key,'completed':x.completed} for x in db.scalars(select(EyeCareEntry)).all()]}
+        data={'habits':[habit_dict(h) for h in db.scalars(select(Habit)).all()],'sessions':[session_dict(s) for s in db.scalars(select(Session)).all()],'sleep_sessions':[sleep_dict(s) for s in db.scalars(select(Sleep)).all()],'eye_care_entries':[{'id':x.id,'entry_date':x.entry_date.isoformat(),'exercise_key':x.exercise_key,'completed':x.completed} for x in db.scalars(select(EyeCareEntry)).all()],'habit_rest_days':[{'id':x.id,'habit_id':x.habit_id,'rest_date':x.rest_date.isoformat(),'note':x.note} for x in db.scalars(select(HabitRestDay)).all()]}
     return Response(json.dumps(data,indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename=habit-tracker-export.json'})
 @app.get('/api/export/sessions.csv')
 def export_csv():
