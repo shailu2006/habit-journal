@@ -61,6 +61,15 @@ def main() -> None:
 
     con = sqlite3.connect(DB_PATH)
     con.execute("PRAGMA foreign_keys=ON")
+    if isinstance(payload.get("habit_rest_days"), list):
+        con.execute("""CREATE TABLE IF NOT EXISTS habit_rest_days (
+            id INTEGER PRIMARY KEY,
+            habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+            rest_date DATE NOT NULL,
+            note TEXT NOT NULL DEFAULT '',
+            CONSTRAINT uq_habit_rest_day UNIQUE (habit_id, rest_date)
+        )""")
+        con.commit()
     try:
         required_tables = {
             row[0] for row in con.execute(
@@ -72,26 +81,17 @@ def main() -> None:
         if missing:
             fail(f"Database schema is missing tables: {', '.join(sorted(missing))}")
 
-        if isinstance(payload.get("habit_rest_days"), list):
-            inserted_rest_count = con.execute("SELECT COUNT(*) FROM habit_rest_days").fetchone()[0]
         before = {
             "habits": con.execute("SELECT COUNT(*) FROM habits").fetchone()[0],
             "habit_schedules": con.execute("SELECT COUNT(*) FROM habit_schedules").fetchone()[0],
             "habit_sessions": con.execute("SELECT COUNT(*) FROM habit_sessions").fetchone()[0],
             "sleep_sessions": con.execute("SELECT COUNT(*) FROM sleep_sessions").fetchone()[0],
+            "habit_rest_days": con.execute("SELECT COUNT(*) FROM habit_rest_days").fetchone()[0] if isinstance(payload.get("habit_rest_days"), list) else 0,
         }
 
         inserted = {"habits": 0, "habit_schedules": 0, "habit_sessions": 0, "sleep_sessions": 0, "habit_rest_days": 0}
 
         with con:
-            if isinstance(payload.get("habit_rest_days"), list):
-                con.execute("""CREATE TABLE IF NOT EXISTS habit_rest_days (
-                    id INTEGER PRIMARY KEY,
-                    habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
-                    rest_date DATE NOT NULL,
-                    note TEXT NOT NULL DEFAULT '',
-                    CONSTRAINT uq_habit_rest_day UNIQUE (habit_id, rest_date)
-                )""")
             for h in payload["habits"]:
                 hid = int(h["id"])
                 existing = con.execute(
