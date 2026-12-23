@@ -143,3 +143,17 @@ footer>span:first-child{display:flex;align-items:center;gap:7px}
 .description-help pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;padding:10px;border-radius:7px;background:var(--panel);border:1px solid var(--border);color:var(--text);font:10px/1.6 ui-monospace,SFMono-Regular,monospace}
 .description-help small{display:block;font-size:10px}
 .description-help small b{color:var(--text)}
+
+/* Deliberate recovery days */
+.habit-card-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.habit-card-actions .text-button{padding-top:12px}
+.text-button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.rest-day-button{border:1px solid var(--border);background:var(--soft);color:var(--muted);border-radius:9px;padding:7px 10px;font:700 10px 'DM Sans';cursor:pointer;transition:all .18s}
+.rest-day-button:hover{border-color:var(--accent);color:var(--accent)}
+.rest-day-button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.rest-day-button:disabled{opacity:.45;cursor:not-allowed}
+.rest-day-banner{display:flex;align-items:center;gap:10px;margin:12px 0 4px;padding:11px 12px;border:1px solid rgba(84,214,162,.3);background:var(--accent-soft);border-radius:11px;color:var(--accent)}
+.rest-day-banner>span{font-size:19px;line-height:1}
+.rest-day-banner div{display:grid;gap:3px}
+.rest-day-banner b{font-size:12px}
+.rest-day-banner small{font-size:10px;color:var(--muted)}
